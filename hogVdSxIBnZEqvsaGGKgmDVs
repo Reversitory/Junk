@@ -247,7 +247,8 @@ end
 local RosewellOres = {
 	{ Name = "Miner's Hideout - Gems", Position = Vector3.new(-7876.5654296875, 179.22789001464844, -3317.693359375) },
 	{ Name = "Sarcophagus", Position = Vector3.new(-6566.55419921875, 8.080838203430176, -3555.343994140625) },
-	{ Name = "Scorching Valley", Position = Vector3.new(-7429.25146484375, -572.0921020507812, -2899.937255859375) },
+	{ Name = "Sarcophagus", Position = Vector3.new(-6566.55419921875, 8.080838203430176, -3555.343994140625) },
+	{ Name = "Crystallized Abyss", Position = Vector3.new(-6590.306640625, -591.2899780273438, 708.0040283203125) },
 	{ Name = "Cursed Cave", Position = Vector3.new(-7127.35791015625, -710.3131103515625, -2539.794677734375) },
 }
 
@@ -266,6 +267,7 @@ for _, ore in ipairs(RosewellOres) do
         end
     end)
 end
+
 local Plots = {
 	{ Name = "Plot 1", Position = Vector3.new(1544.1798095703125, 31.50044822692871, -525.046630859375) },
 	{ Name = "Plot 2", Position = Vector3.new(958.6552734375, 65.37273406982422, -195.64517211914062) },
