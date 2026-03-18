@@ -1,0 +1,331 @@
+loadstring(game:HttpGet("https://raw.githubusercontent.com/zee-7654/UI/refs/heads/main/UI.lua"))()
+
+local Window = UI:Window({
+	Title = "Refinery Caves 2",
+	Size = Vector2.new(700, 500),
+	Flags = { Flags.Section.NoCollapse },
+})
+local success, errorMessage = pcall(function()
+    local libraryCode = game:HttpGet("https://raw.githubusercontent.com/PEGGLE/CFrameAndFlags/main/main.lua")
+    return loadstring(libraryCode)()
+end)
+
+if not success then
+    warn("Failed to load CFrame library: " .. tostring(errorMessage))
+   
+    read_cframe = function(part)
+        return {pos = part.Position, rot = {{r00=1,r01=0,r02=0},{r10=0,r11=1,r12=0},{r20=0,r21=0,r22=1}}}
+    end
+    write_cframe = function(part, cf)
+        part.Position = cf.pos
+    end
+else
+    warn("CFrame library loaded successfully")
+    
+   
+    warn("read_cframe exists: " .. tostring(type(read_cframe) == "function"))
+    warn("write_cframe exists: " .. tostring(type(write_cframe) == "function"))
+    
+   
+    if not read_cframe or not write_cframe then
+        warn("Functions not found globally, using fallback")
+        read_cframe = function(part)
+            return {pos = part.Position, rot = {{r00=1,r01=0,r02=0},{r10=0,r11=1,r12=0},{r20=0,r21=0,r22=1}}}
+        end
+        write_cframe = function(part, cf)
+            part.Position = cf.pos
+        end
+    end
+end
+local TPTab1 = Window:Tab({ Title = "Teleports" })
+local title1 = TPTab1:Section({Title = "                           --SHOP TELEPORTS--", Flags = { Flags.Section.NoCollapse }})                          
+local SellersSec = TPTab1:Section({Title = "Sellers"})
+local ShopsSec1 = TPTab1:Section({Title = "Novabay Shops"})
+local ShopsSec2 = TPTab1:Section({Title = "Rosewell Shops"})
+local title2 = TPTab1:Section({Title = "                           --ORE LOCATIONS--", Flags = { Flags.Section.NoCollapse }})                          
+local NovaOreSec = TPTab1:Section({Title = "Novabay Ore Locations"})
+local RoseOreSec = TPTab1:Section({Title = "Rosewell Ore Locations"})
+local title3 = TPTab1:Section({Title = "                           --MISC LOCATIONS--", Flags = { Flags.Section.NoCollapse }})                          
+local MiscSec = TPTab1:Section({Title = "Miscellaneous"})
+local ExploitsTab = Window:Tab({ Title = "Exploits" })
+local MainSec = ExploitsTab:Section({Title = "Main", Collapsed = false, Flags = { Flags.Section.NoCollapse }})
+
+local powerEnabled = false
+local powerLevel = 1
+local powerLoop
+
+local instantDestroyEnabled = false
+local instantDestroyLoop
+
+local powerLabel = MainSec:Label({ Title = "Current Power: 5.00%" })
+
+MainSec:Checkbox({ Title = "Hit Percentage", Default = false }, function(state)
+	powerEnabled = state
+	if powerEnabled then
+		powerLoop = task.spawn(function()
+			while powerEnabled do
+				task.wait()
+				local powervalue = game.Players.LocalPlayer.PlayerGui.InterfaceGui.PowerBar.CurrentAlpha
+				if powervalue and powervalue.Value > 0 then
+					powervalue.Value = powerLevel
+				end
+			end
+		end)
+	else
+		if powerLoop then
+			task.cancel(powerLoop)
+		end
+	end
+end)
+
+MainSec:Slider({ Title = "Hit Percentage", Min = 0.05, Max = 1.05, Default = 0.05, Suffix = "", Step = 0.05 }, function(value)
+	powerLevel = value
+	powerLabel:Set("Current Hit Percentage: " .. string.format("%.2f", powerLevel * 100) .. "%")
+end)
+
+MainSec:Checkbox({ Title = "Instant Destroy", Default = false }, function(state)
+	instantDestroyEnabled = state
+	if instantDestroyEnabled then
+		instantDestroyLoop = task.spawn(function()
+			while instantDestroyEnabled do
+				task.wait()
+				local instantvalue = game.Players.LocalPlayer.PlayerGui.InterfaceGui.PowerBar.CurrentAlpha
+				if instantvalue and instantvalue.Value > 0 then
+					instantvalue.Value = 99
+				end
+			end
+		end)
+	else
+		if powerLoop then
+			task.cancel(powerLoop)
+		end
+	end
+end)
+
+local Sellers = {
+	{ Name = "Silver's Sellzone", Position = Vector3.new(934.43994140625, 31.370473861694336, -701.5284423828125) },
+	{ Name = "Fisherman's Bazaar", Position = Vector3.new(1592.3499755859375, 4.480274200439453, -1271.48388671875) },
+}
+
+for _, seller in ipairs(Sellers) do
+    SellersSec:Button({ Title = seller.Name }, function()
+        warn("Teleport button clicked: " .. seller.Name)
+        if game.Players.LocalPlayer and game.Players.LocalPlayer.Character then
+            local hrp = game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                warn("HRP found: " .. tostring(hrp))
+                keypress(32)
+                wait(0.2)
+                warn("About to call read_cframe, type: " .. tostring(type(read_cframe)))
+                if read_cframe and write_cframe then
+                    warn("Calling read_cframe...")
+                    local cf = read_cframe(hrp)
+                    warn("read_cframe result: " .. tostring(cf))
+                    if cf then
+                        warn("cf.pos: " .. tostring(cf.pos))
+                        warn("seller.Position: " .. tostring(seller.Position))
+                    end
+                    if cf and cf.pos and seller.Position then
+                        cf.pos = seller.Position
+                        warn("About to call write_cframe...")
+                        write_cframe(hrp, cf)
+                        warn("write_cframe completed")
+                    else
+                        warn("Missing cf, cf.pos, or seller.Position")
+                    end
+                else
+                    warn("read_cframe or write_cframe is nil, using fallback")
+                   
+                    hrp.Position = seller.Position
+                end
+                keyrelease(32)
+            else
+                warn("HRP not found")
+            end
+        else
+            warn("Player or character not found")
+        end
+    end)
+end
+
+local Shops = {
+	Novabay = {
+		{ Name = "Utility Convenience Store", Position = Vector3.new(1274.4710693359375, 31.629207611083984, -685.1412353515625)},
+		{ Name = "Land Agency", Position = Vector3.new(1360.3726806640625, 31.636356353759766, -746.7387084960938)},
+		{ Name = "Nautic Finds", Position = Vector3.new(1804.8447265625, 4.491281032562256, -1381.9329833984375)},
+		{ Name = "Lush Shop", Position = Vector3.new(-598.6349487304688, -530.221435546875, 1017.1229858398438)},
+		{ Name = "The Shack", Position = Vector3.new(1047.5899658203125, 264.93878173828125, 3922.774169921875)},
+		{ Name = "Dell's Shipyard", Position = Vector3.new(-99.59346771240234, 3.0353009700775146, 3416.14990234375)},
+        { Name = "Furniture Store", Position = Vector3.new(1171.570068359375, 102.85401153564453, 547.8335571289062)},
+	},
+	Rosewell = {
+		{ Name = "Vi's Logic", Position = Vector3.new(-5149.97021484375, 61.15510177612305, -2821.912109375) },
+	},
+}
+
+for _, shop in ipairs(Shops.Novabay) do
+    ShopsSec1:Button({ Title = shop.Name }, function()
+        if game.Players.LocalPlayer and game.Players.LocalPlayer.Character then
+            local hrp = game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                keypress(32)
+                wait(0.2)
+                local cf = read_cframe(hrp)
+                if cf and cf.pos and shop.Position then
+                    cf.pos = shop.Position
+                    write_cframe(hrp, cf)
+                end
+                keyrelease(32)
+            end
+        end
+    end)
+end
+
+for _, shop in ipairs(Shops.Rosewell) do
+    ShopsSec2:Button({ Title = shop.Name }, function()
+        if game.Players.LocalPlayer and game.Players.LocalPlayer.Character then
+            local hrp = game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                keypress(32)
+                wait(0.2)
+                local cf = read_cframe(hrp)
+                if cf and cf.pos and shop.Position then
+                    cf.pos = shop.Position
+                    write_cframe(hrp, cf)
+                end
+                keyrelease(32)
+            end
+        end
+    end)
+end
+
+local LaptopLocs = {
+	{ Name = "Laptop 1", Position = Vector3.new(-830, 72, 1350) },
+	{ Name = "Laptop 2", Position = Vector3.new(-95, 165, 515) },
+	{ Name = "Laptop 3", Position = Vector3.new(-315, 227, 1610) },
+	{ Name = "Laptop 4", Position = Vector3.new(540, 270, 1170) },
+}
+
+for _, laptop in ipairs(LaptopLocs) do
+    MiscSec:Button({ Title = laptop.Name }, function()
+        if game.Players.LocalPlayer and game.Players.LocalPlayer.Character then
+            local hrp = game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                keypress(32)
+                wait(0.2)
+                local cf = read_cframe(hrp)
+                if cf and cf.pos and laptop.Position then
+                    cf.pos = laptop.Position
+                    write_cframe(hrp, cf)
+                end
+                keyrelease(32)
+            end
+        end
+    end)
+end
+
+local NovabayOres = {
+	{ Name = "Coming Soon", Position = Vector3.new(0, 0, 0) },
+}
+
+for _, ore in ipairs(NovabayOres) do
+    NovaOreSec:Button({ Title = ore.Name }, function()
+        if game.Players.LocalPlayer and game.Players.LocalPlayer.Character then
+            local hrp = game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                keypress(32)
+                wait(0.2)
+                local cf = read_cframe(hrp)
+                cf.pos = ore.Position
+                write_cframe(hrp, cf)
+                keyrelease(32)
+            end
+        end
+    end)
+end
+
+local RosewellOres = {
+	{ Name = "Miner's Hideout - Gems", Position = Vector3.new(-7876.5654296875, 179.22789001464844, -3317.693359375) },
+	{ Name = "Sarcophagus", Position = Vector3.new(-6566.55419921875, 8.080838203430176, -3555.343994140625) },
+	{ Name = "Scorching Valley", Position = Vector3.new(-7429.25146484375, -572.0921020507812, -2899.937255859375) },
+	{ Name = "Cursed Cave", Position = Vector3.new(-7127.35791015625, -710.3131103515625, -2539.794677734375) },
+}
+
+for _, ore in ipairs(RosewellOres) do
+    RoseOreSec:Button({ Title = ore.Name }, function()
+        if game.Players.LocalPlayer and game.Players.LocalPlayer.Character then
+            local hrp = game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                keypress(32)
+                wait(0.2)
+                local cf = read_cframe(hrp)
+                cf.pos = ore.Position
+                write_cframe(hrp, cf)
+                keyrelease(32)
+            end
+        end
+    end)
+end
+local Plots = {
+	{ Name = "Plot 1", Position = Vector3.new(1544.1798095703125, 31.50044822692871, -525.046630859375) },
+	{ Name = "Plot 2", Position = Vector3.new(958.6552734375, 65.37273406982422, -195.64517211914062) },
+	{ Name = "Plot 3", Position = Vector3.new(1979.0540771484375, 4.594907283782959, -966.5105590820312) },
+	{ Name = "Plot 4", Position = Vector3.new(1361.6270751953125, 4.616161346435547, -1342.374267578125) },
+	{ Name = "Plot 5", Position = Vector3.new(927.8112182617188, 31.6009521484375, -1317.4373779296875) },
+	{ Name = "Plot 6", Position = Vector3.new(521.208740234375, 31.603769302368164, -1349.29296875) },
+    { Name = "Plot 7", Position = Vector3.new(96.14573669433594, 65.3415756225586, -892.88671875) },
+    { Name = "Plot 8", Position = Vector3.new(47.3610725402832, 65.34407806396484, -466.3019104003906) },
+}
+
+local function findPlayerPlot()
+	local playerName = game.Players.LocalPlayer.Name
+	
+	for i = 1, 8 do
+		local plot = game.Workspace.Plots:FindFirstChild("Plot" .. i)
+		if plot then
+			local owner = plot:FindFirstChild("Owner")
+			if owner and owner.Value and owner.Value.Name == playerName then
+				return i, plot
+			end
+		end
+	end
+	return nil, nil
+end
+
+local MiscSec = TPTab1:Section({Title = "Plot Teleports"})
+
+local plotNum, plotObj = findPlayerPlot()
+
+for i, plot in ipairs(Plots) do
+	local buttonTitle = plot.Name
+	if plotNum and plotNum == i then
+		buttonTitle = plot.Name .. " - Your Plot"
+	end
+	
+	MiscSec:Button({ Title = buttonTitle }, function()
+		if game.Players.LocalPlayer and game.Players.LocalPlayer.Character then
+			local hrp = game.Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				keypress(32)
+				wait(0.2)
+				local cf = read_cframe(hrp)
+				cf.pos = plot.Position
+				write_cframe(hrp, cf)
+				keyrelease(32)
+				print("Teleported to " .. plot.Name)
+			end
+		end
+	end)
+end
+
+local SettingsTab = Window:Tab({ Title = "Settings" })
+local SettingsSection = SettingsTab:Section({Title = "Settings", Collapsed = false, Flags = { Flags.Section.NoCollapse }})
+
+SettingsSection:Keybind({ Title = "Toggle UI", Key = Enum.KeyCode.G }, function()
+	Window:Toggle()
+end)
+
+SettingsSection:Button({ Title = "Unload" }, function()
+	Window:Unload()
+end)
+
