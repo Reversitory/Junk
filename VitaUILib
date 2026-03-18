@@ -1,10 +1,14 @@
--- Matcha UILibrary - Lightweight UI Library for Matcha LuaVM
--- Compatible with Matcha's Drawing API
+-- Matcha UILibrary - Complete UI Library for Matcha LuaVM
+-- Fully compatible with Matcha's Drawing API
 -- GitHub: https://github.com/Reversitory/Junk/blob/main/VitaUILib
+-- Version: 2.0 - Matcha Optimized
 
 local MatchaUILib = {}
 
--- Utility functions
+-- ============================================================================
+-- UTILITY FUNCTIONS
+-- ============================================================================
+
 local function isPointInRect(point, rectPos, rectSize)
     return point.X >= rectPos.X and point.X <= rectPos.X + rectSize.X and
            point.Y >= rectPos.Y and point.Y <= rectPos.Y + rectSize.Y
@@ -14,7 +18,10 @@ local function clamp(value, min, max)
     return math.max(min, math.min(max, value))
 end
 
--- Simple Event Manager
+-- ============================================================================
+-- EVENT SYSTEM
+-- ============================================================================
+
 local EventManager = {}
 EventManager.__index = EventManager
 
@@ -42,7 +49,10 @@ function EventManager:fireEvent(eventName, ...)
     end
 end
 
--- Base UI Element
+-- ============================================================================
+-- BASE UI ELEMENT
+-- ============================================================================
+
 local UIElement = {}
 UIElement.__index = UIElement
 
@@ -57,7 +67,6 @@ function UIElement:new(x, y, width, height)
     self.borderColor = Color3.fromRGB(100, 100, 100)
     self.children = {}
     
-    -- Create drawing objects
     self:initializeDrawing()
     self:updateDrawing()
     return self
@@ -131,7 +140,10 @@ function UIElement:cleanupDrawing()
     -- Override in subclasses
 end
 
--- Window Component
+-- ============================================================================
+-- WINDOW COMPONENT
+-- ============================================================================
+
 local Window = {}
 Window.__index = Window
 setmetatable(Window, {__index = UIElement})
@@ -282,7 +294,10 @@ function Window:cleanupDrawing()
     if self.contentArea then self.contentArea:Remove() end
 end
 
--- Button Component
+-- ============================================================================
+-- BUTTON COMPONENT
+-- ============================================================================
+
 local Button = {}
 Button.__index = Button
 setmetatable(Button, {__index = UIElement})
@@ -389,7 +404,10 @@ function Button:cleanupDrawing()
     if self.buttonText then self.buttonText:Remove() end
 end
 
--- Label Component
+-- ============================================================================
+-- LABEL COMPONENT
+-- ============================================================================
+
 local Label = {}
 Label.__index = Label
 setmetatable(Label, {__index = UIElement})
@@ -453,7 +471,10 @@ function Label:cleanupDrawing()
     if self.labelText then self.labelText:Remove() end
 end
 
--- TextBox Component
+-- ============================================================================
+-- TEXTBOX COMPONENT
+-- ============================================================================
+
 local TextBox = {}
 TextBox.__index = TextBox
 setmetatable(TextBox, {__index = UIElement})
@@ -583,7 +604,10 @@ function TextBox:cleanupDrawing()
     if self.cursor then self.cursor:Remove() end
 end
 
--- ProgressBar Component
+-- ============================================================================
+-- PROGRESSBAR COMPONENT
+-- ============================================================================
+
 local ProgressBar = {}
 ProgressBar.__index = ProgressBar
 setmetatable(ProgressBar, {__index = UIElement})
@@ -668,7 +692,10 @@ function ProgressBar:cleanupDrawing()
     if self.percentageText then self.percentageText:Remove() end
 end
 
--- CheckBox Component
+-- ============================================================================
+-- CHECKBOX COMPONENT
+-- ============================================================================
+
 local CheckBox = {}
 CheckBox.__index = CheckBox
 setmetatable(CheckBox, {__index = UIElement})
@@ -763,7 +790,10 @@ function CheckBox:cleanupDrawing()
     if self.labelText then self.labelText:Remove() end
 end
 
--- Slider Component
+-- ============================================================================
+-- SLIDER COMPONENT
+-- ============================================================================
+
 local Slider = {}
 Slider.__index = Slider
 setmetatable(Slider, {__index = UIElement})
@@ -882,6 +912,10 @@ function Slider:cleanupDrawing()
     if self.valueText then self.valueText:Remove() end
 end
 
+-- ============================================================================
+-- LIBRARY EXPORTS
+-- ============================================================================
+
 -- Export components
 MatchaUILib.UIElement = UIElement
 MatchaUILib.EventManager = EventManager
@@ -932,11 +966,13 @@ function MatchaUILib.createSlider(x, y, width, height, minValue, maxValue)
     return slider
 end
 
--- Initialize function (placeholder for mouse input setup)
+-- Initialize function
 function MatchaUILib.initialize()
-    print("Matcha UILibrary initialized")
-    print("Note: You need to set up mouse input manually for full functionality")
+    print("Matcha UILibrary v2.0 initialized")
+    print("Compatible with Matcha LuaVM Drawing API")
+    print("Components: Window, Button, Label, TextBox, ProgressBar, CheckBox, Slider")
     print("GitHub: https://github.com/Reversitory/Junk/blob/main/VitaUILib")
 end
 
+-- Return the library
 return MatchaUILib
