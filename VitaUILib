@@ -1,224 +1,81 @@
--- Matcha UILibrary - Complete UI Library for Matcha LuaVM
--- Fully compatible with Matcha's Drawing API
+-- Matcha UILib - Simplified Version for Matcha Compatibility
+-- Based on working patterns from https://github.com/zee-7654/UI/blob/main/UI.lua
 -- GitHub: https://github.com/Reversitory/Junk/blob/main/VitaUILib
--- Version: 2.0 - Matcha Optimized
 
-local MatchaUILib = {}
+local UILib = {}
 
--- ============================================================================
--- UTILITY FUNCTIONS
--- ============================================================================
-
+-- Simple utility functions
 local function isPointInRect(point, rectPos, rectSize)
     return point.X >= rectPos.X and point.X <= rectPos.X + rectSize.X and
            point.Y >= rectPos.Y and point.Y <= rectPos.Y + rectSize.Y
 end
 
-local function clamp(value, min, max)
-    return math.max(min, math.min(max, value))
-end
-
--- ============================================================================
--- EVENT SYSTEM
--- ============================================================================
-
-local EventManager = {}
-EventManager.__index = EventManager
-
-function EventManager:new()
-    local self = setmetatable({}, EventManager)
-    self.events = {}
-    return self
-end
-
-function EventManager:addEvent(eventName, callback)
-    if not self.events[eventName] then
-        self.events[eventName] = {}
-    end
-    table.insert(self.events[eventName], callback)
-end
-
-function EventManager:fireEvent(eventName, ...)
-    if self.events[eventName] then
-        for _, callback in ipairs(self.events[eventName]) do
-            local success, err = pcall(callback, ...)
-            if not success then
-                print("Event error:", err)
-            end
-        end
-    end
-end
-
--- ============================================================================
--- BASE UI ELEMENT
--- ============================================================================
-
-local UIElement = {}
-UIElement.__index = UIElement
-
-function UIElement:new(x, y, width, height)
-    local self = setmetatable({}, UIElement)
-    self.position = Vector2.new(x, y)
-    self.size = Vector2.new(width, height)
-    self.visible = true
-    self.zIndex = 1
-    self.eventManager = EventManager:new()
-    self.backgroundColor = Color3.fromRGB(50, 50, 50)
-    self.borderColor = Color3.fromRGB(100, 100, 100)
-    self.children = {}
-    
-    self:initializeDrawing()
-    self:updateDrawing()
-    return self
-end
-
-function UIElement:initializeDrawing()
-    -- Override in subclasses
-end
-
-function UIElement:updateDrawing()
-    -- Override in subclasses
-end
-
-function UIElement:setPosition(x, y)
-    self.position = Vector2.new(x, y)
-    self:updateDrawing()
-    self:updateChildrenPositions()
-end
-
-function UIElement:setSize(width, height)
-    self.size = Vector2.new(width, height)
-    self:updateDrawing()
-    self:updateChildrenPositions()
-end
-
-function UIElement:setBackgroundColor(color)
-    self.backgroundColor = color
-    self:updateDrawing()
-end
-
-function UIElement:setBorderColor(color)
-    self.borderColor = color
-    self:updateDrawing()
-end
-
-function UIElement:setVisible(visible)
-    self.visible = visible
-    self:updateDrawing()
-    for _, child in ipairs(self.children) do
-        child:setVisible(visible)
-    end
-end
-
-function UIElement:addChild(child)
-    table.insert(self.children, child)
-    self:updateChildrenPositions()
-end
-
-function UIElement:updateChildrenPositions()
-    for _, child in ipairs(self.children) do
-        if child.updateDrawing then
-            child:updateDrawing()
-        end
-    end
-end
-
-function UIElement:isPointInside(point)
-    return isPointInRect(point, self.position, self.size)
-end
-
-function UIElement:remove()
-    for _, child in ipairs(self.children) do
-        if child.remove then
-            child:remove()
-        end
-    end
-    self:cleanupDrawing()
-end
-
-function UIElement:cleanupDrawing()
-    -- Override in subclasses
-end
-
--- ============================================================================
--- WINDOW COMPONENT
--- ============================================================================
-
+-- Simple Window
 local Window = {}
 Window.__index = Window
-setmetatable(Window, {__index = UIElement})
 
-function Window:new(x, y, width, height, title)
-    local self = setmetatable(UIElement.new(x, y, width, height), Window)
+function UILib.createWindow(x, y, width, height, title)
+    local self = setmetatable({}, Window)
+    
+    -- Properties
+    self.position = Vector2.new(x, y)
+    self.size = Vector2.new(width, height)
     self.title = title or "Window"
-    self.draggable = true
+    self.visible = true
     self.isDragging = false
     self.dragOffset = Vector2.new(0, 0)
-    self.titleBarHeight = 30
-    self.titleColor = Color3.fromRGB(30, 30, 30)
-    self.titleTextColor = Color3.fromRGB(255, 255, 255)
     
-    self:initializeDrawing()
-    self:updateDrawing()
-    self:setupDragEvents()
-    return self
-end
-
-function Window:initializeDrawing()
-    -- Window background
+    -- Create drawing objects
     self.background = Drawing.new("Square")
-    
-    -- Title bar
     self.titleBar = Drawing.new("Square")
     self.titleText = Drawing.new("Text")
-    
-    -- Close button
     self.closeButton = Drawing.new("Square")
     self.closeButtonText = Drawing.new("Text")
-    self.closeButtonSize = 20
     
-    -- Content area
-    self.contentArea = Drawing.new("Square")
+    -- Configure drawing objects
+    self:updateDrawing()
+    
+    return self
 end
 
 function Window:updateDrawing()
-    -- Update background
+    -- Background
     self.background.Position = self.position
     self.background.Size = self.size
-    self.background.Color = self.backgroundColor
+    self.background.Color = Color3.fromRGB(40, 40, 40)
     self.background.Filled = true
     self.background.Visible = self.visible
-    self.background.ZIndex = self.zIndex
+    self.background.ZIndex = 1
     
-    -- Update title bar
+    -- Title bar
     self.titleBar.Position = self.position
-    self.titleBar.Size = Vector2.new(self.size.X, self.titleBarHeight)
-    self.titleBar.Color = self.titleColor
+    self.titleBar.Size = Vector2.new(self.size.X, 30)
+    self.titleBar.Color = Color3.fromRGB(30, 30, 30)
     self.titleBar.Filled = true
     self.titleBar.Visible = self.visible
-    self.titleBar.ZIndex = self.zIndex + 2
+    self.titleBar.ZIndex = 2
     
-    -- Update title text
+    -- Title text
     self.titleText.Position = Vector2.new(self.position.X + 10, self.position.Y + 8)
     self.titleText.Text = self.title
-    self.titleText.Color = self.titleTextColor
+    self.titleText.Color = Color3.fromRGB(255, 255, 255)
     self.titleText.Font = 2
     self.titleText.Size = 16
     self.titleText.Visible = self.visible
-    self.titleText.ZIndex = self.zIndex + 3
+    self.titleText.ZIndex = 3
     self.titleText.Center = false
     self.titleText.Outline = false
     
-    -- Update close button
-    local closeX = self.position.X + self.size.X - self.closeButtonSize - 5
+    -- Close button
+    local closeX = self.position.X + self.size.X - 25
     local closeY = self.position.Y + 5
     
     self.closeButton.Position = Vector2.new(closeX, closeY)
-    self.closeButton.Size = Vector2.new(self.closeButtonSize, self.closeButtonSize)
+    self.closeButton.Size = Vector2.new(20, 20)
     self.closeButton.Color = Color3.fromRGB(255, 50, 50)
     self.closeButton.Filled = true
     self.closeButton.Visible = self.visible
-    self.closeButton.ZIndex = self.zIndex + 3
+    self.closeButton.ZIndex = 3
     
     self.closeButtonText.Position = Vector2.new(closeX + 10, closeY + 2)
     self.closeButtonText.Text = "X"
@@ -226,119 +83,90 @@ function Window:updateDrawing()
     self.closeButtonText.Font = 2
     self.closeButtonText.Size = 14
     self.closeButtonText.Visible = self.visible
-    self.closeButtonText.ZIndex = self.zIndex + 4
+    self.closeButtonText.ZIndex = 4
     self.closeButtonText.Center = true
     self.closeButtonText.Outline = false
-    
-    -- Update content area
-    self.contentArea.Position = Vector2.new(self.position.X, self.position.Y + self.titleBarHeight)
-    self.contentArea.Size = Vector2.new(self.size.X, self.size.Y - self.titleBarHeight)
-    self.contentArea.Color = self.backgroundColor
-    self.contentArea.Filled = true
-    self.contentArea.Visible = self.visible
-    self.contentArea.ZIndex = self.zIndex
-end
-
-function Window:setupDragEvents()
-    self.eventManager:addEvent("mouseDown", function(pos, button)
-        if button == 1 and self.visible and self:isPointInTitleBar(pos) then
-            self.isDragging = true
-            self.dragOffset = pos - self.position
-        end
-    end)
-    
-    self.eventManager:addEvent("mouseUp", function(pos, button)
-        if button == 1 then
-            self.isDragging = false
-        end
-    end)
-    
-    self.eventManager:addEvent("mouseMove", function(pos)
-        if self.isDragging and self.draggable then
-            local newPos = pos - self.dragOffset
-            -- Keep window on screen (simple bounds checking)
-            newPos.X = clamp(newPos.X, 0, 2000)
-            newPos.Y = clamp(newPos.Y, 0, 2000)
-            self:setPosition(newPos.X, newPos.Y)
-        end
-    end)
-end
-
-function Window:isPointInTitleBar(point)
-    local titleBarPos = self.position
-    local titleBarSize = Vector2.new(self.size.X, self.titleBarHeight)
-    return isPointInRect(point, titleBarPos, titleBarSize)
 end
 
 function Window:setPosition(x, y)
-    UIElement.setPosition(self, x, y)
+    self.position = Vector2.new(x, y)
     self:updateDrawing()
 end
 
 function Window:setSize(width, height)
-    UIElement.setSize(self, width, height)
+    self.size = Vector2.new(width, height)
+    self:updateDrawing()
+end
+
+function Window:setBackgroundColor(color)
+    self.background.Color = color
     self:updateDrawing()
 end
 
 function Window:setVisible(visible)
-    UIElement.setVisible(self, visible)
+    self.visible = visible
     self:updateDrawing()
 end
 
-function Window:cleanupDrawing()
+function Window:isPointInTitleBar(point)
+    local titleBarPos = self.position
+    local titleBarSize = Vector2.new(self.size.X, 30)
+    return isPointInRect(point, titleBarPos, titleBarSize)
+end
+
+function Window:remove()
     if self.background then self.background:Remove() end
     if self.titleBar then self.titleBar:Remove() end
     if self.titleText then self.titleText:Remove() end
     if self.closeButton then self.closeButton:Remove() end
     if self.closeButtonText then self.closeButtonText:Remove() end
-    if self.contentArea then self.contentArea:Remove() end
 end
 
--- ============================================================================
--- BUTTON COMPONENT
--- ============================================================================
-
+-- Simple Button
 local Button = {}
 Button.__index = Button
-setmetatable(Button, {__index = UIElement})
 
-function Button:new(x, y, width, height, text)
-    local self = setmetatable(UIElement.new(x, y, width, height), Button)
+function UILib.createButton(x, y, width, height, text)
+    local self = setmetatable({}, Button)
+    
+    -- Properties
+    self.position = Vector2.new(x, y)
+    self.size = Vector2.new(width, height)
     self.text = text or "Button"
+    self.visible = true
+    self.backgroundColor = Color3.fromRGB(60, 60, 60)
     self.textColor = Color3.fromRGB(255, 255, 255)
-    self.hoverColor = Color3.fromRGB(70, 70, 70)
-    self.pressedColor = Color3.fromRGB(90, 90, 90)
     self.isHovered = false
     self.isPressed = false
     
-    self:initializeDrawing()
+    -- Create drawing objects
+    self.background = Drawing.new("Square")
+    self.buttonText = Drawing.new("Text")
+    
+    -- Configure drawing objects
     self:updateDrawing()
-    self:setupButtonEvents()
+    
     return self
 end
 
-function Button:initializeDrawing()
-    self.background = Drawing.new("Square")
-    self.buttonText = Drawing.new("Text")
-end
-
 function Button:updateDrawing()
-    -- Update background
+    -- Update background color based on state
     local currentColor = self.backgroundColor
     if self.isPressed then
-        currentColor = self.pressedColor
+        currentColor = Color3.fromRGB(90, 90, 90)
     elseif self.isHovered then
-        currentColor = self.hoverColor
+        currentColor = Color3.fromRGB(80, 80, 80)
     end
     
+    -- Background
     self.background.Position = self.position
     self.background.Size = self.size
     self.background.Color = currentColor
     self.background.Filled = true
     self.background.Visible = self.visible
-    self.background.ZIndex = self.zIndex
+    self.background.ZIndex = 2
     
-    -- Update text
+    -- Text
     self.buttonText.Position = Vector2.new(
         self.position.X + self.size.X / 2,
         self.position.Y + self.size.Y / 2
@@ -348,45 +176,24 @@ function Button:updateDrawing()
     self.buttonText.Font = 2
     self.buttonText.Size = 14
     self.buttonText.Visible = self.visible
-    self.buttonText.ZIndex = self.zIndex + 2
+    self.buttonText.ZIndex = 3
     self.buttonText.Center = true
     self.buttonText.Outline = false
 end
 
-function Button:setupButtonEvents()
-    self.eventManager:addEvent("mouseMove", function(pos)
-        local wasHovered = self.isHovered
-        self.isHovered = self.visible and self:isPointInside(pos)
-        
-        if self.isHovered ~= wasHovered then
-            self:updateDrawing()
-            if self.isHovered then
-                self.eventManager:fireEvent("mouseEnter")
-            else
-                self.eventManager:fireEvent("mouseLeave")
-            end
-        end
-    end)
-    
-    self.eventManager:addEvent("mouseDown", function(pos, button)
-        if button == 1 and self.visible and self:isPointInside(pos) then
-            self.isPressed = true
-            self:updateDrawing()
-            self.eventManager:fireEvent("buttonPressed")
-        end
-    end)
-    
-    self.eventManager:addEvent("mouseUp", function(pos, button)
-        if button == 1 then
-            local wasPressed = self.isPressed
-            self.isPressed = false
-            self:updateDrawing()
-            
-            if wasPressed and self.visible and self:isPointInside(pos) then
-                self.eventManager:fireEvent("buttonClicked")
-            end
-        end
-    end)
+function Button:setPosition(x, y)
+    self.position = Vector2.new(x, y)
+    self:updateDrawing()
+end
+
+function Button:setSize(width, height)
+    self.size = Vector2.new(width, height)
+    self:updateDrawing()
+end
+
+function Button:setBackgroundColor(color)
+    self.backgroundColor = color
+    self:updateDrawing()
 end
 
 function Button:setText(text)
@@ -394,52 +201,59 @@ function Button:setText(text)
     self:updateDrawing()
 end
 
-function Button:setTextColor(color)
-    self.textColor = color
+function Button:setVisible(visible)
+    self.visible = visible
     self:updateDrawing()
 end
 
-function Button:cleanupDrawing()
+function Button:isPointInside(point)
+    return isPointInRect(point, self.position, self.size)
+end
+
+function Button:remove()
     if self.background then self.background:Remove() end
     if self.buttonText then self.buttonText:Remove() end
 end
 
--- ============================================================================
--- LABEL COMPONENT
--- ============================================================================
-
+-- Simple Label
 local Label = {}
 Label.__index = Label
-setmetatable(Label, {__index = UIElement})
 
-function Label:new(x, y, text)
-    local self = setmetatable(UIElement.new(x, y, 100, 20), Label)
+function UILib.createLabel(x, y, text)
+    local self = setmetatable({}, Label)
+    
+    -- Properties
+    self.position = Vector2.new(x, y)
     self.text = text or "Label"
+    self.visible = true
     self.textColor = Color3.fromRGB(255, 255, 255)
     self.fontSize = 14
-    self.font = 2
     self.centered = false
-    self.outlined = false
     
-    self:initializeDrawing()
-    self:updateDrawing()
-    return self
-end
-
-function Label:initializeDrawing()
+    -- Create drawing object
     self.labelText = Drawing.new("Text")
+    
+    -- Configure drawing object
+    self:updateDrawing()
+    
+    return self
 end
 
 function Label:updateDrawing()
     self.labelText.Position = self.position
     self.labelText.Text = self.text
     self.labelText.Color = self.textColor
-    self.labelText.Font = self.font
+    self.labelText.Font = 2
     self.labelText.Size = self.fontSize
     self.labelText.Visible = self.visible
-    self.labelText.ZIndex = self.zIndex
+    self.labelText.ZIndex = 2
     self.labelText.Center = self.centered
-    self.labelText.Outline = self.outlined
+    self.labelText.Outline = false
+end
+
+function Label:setPosition(x, y)
+    self.position = Vector2.new(x, y)
+    self:updateDrawing()
 end
 
 function Label:setText(text)
@@ -462,47 +276,43 @@ function Label:setCentered(centered)
     self:updateDrawing()
 end
 
-function Label:setOutlined(outlined)
-    self.outlined = outlined
+function Label:setVisible(visible)
+    self.visible = visible
     self:updateDrawing()
 end
 
-function Label:cleanupDrawing()
+function Label:remove()
     if self.labelText then self.labelText:Remove() end
 end
 
--- ============================================================================
--- TEXTBOX COMPONENT
--- ============================================================================
-
+-- Simple TextBox
 local TextBox = {}
 TextBox.__index = TextBox
-setmetatable(TextBox, {__index = UIElement})
 
-function TextBox:new(x, y, width, height, placeholder)
-    local self = setmetatable(UIElement.new(x, y, width, height), TextBox)
+function UILib.createTextBox(x, y, width, height, placeholder)
+    local self = setmetatable({}, TextBox)
+    
+    -- Properties
+    self.position = Vector2.new(x, y)
+    self.size = Vector2.new(width, height)
     self.text = ""
     self.placeholder = placeholder or "Enter text..."
+    self.visible = true
+    self.backgroundColor = Color3.fromRGB(30, 30, 30)
+    self.borderColor = Color3.fromRGB(100, 100, 100)
     self.textColor = Color3.fromRGB(255, 255, 255)
     self.placeholderColor = Color3.fromRGB(150, 150, 150)
-    self.fontSize = 14
-    self.font = 2
     self.focused = false
-    self.cursorVisible = true
-    self.cursorPosition = 0
-    self.maxCharacters = nil
     
-    self:initializeDrawing()
-    self:updateDrawing()
-    self:setupTextBoxEvents()
-    return self
-end
-
-function TextBox:initializeDrawing()
+    -- Create drawing objects
     self.background = Drawing.new("Square")
     self.border = Drawing.new("Square")
     self.textBoxText = Drawing.new("Text")
-    self.cursor = Drawing.new("Line")
+    
+    -- Configure drawing objects
+    self:updateDrawing()
+    
+    return self
 end
 
 function TextBox:updateDrawing()
@@ -512,7 +322,7 @@ function TextBox:updateDrawing()
     self.background.Color = self.backgroundColor
     self.background.Filled = true
     self.background.Visible = self.visible
-    self.background.ZIndex = self.zIndex
+    self.background.ZIndex = 1
     
     -- Update border
     self.border.Position = self.position
@@ -520,7 +330,7 @@ function TextBox:updateDrawing()
     self.border.Color = self.borderColor
     self.border.Filled = false
     self.border.Visible = self.visible
-    self.border.ZIndex = self.zIndex + 1
+    self.border.ZIndex = 2
     self.border.Thickness = 1
     
     -- Update text
@@ -530,57 +340,12 @@ function TextBox:updateDrawing()
     self.textBoxText.Position = Vector2.new(self.position.X + 5, self.position.Y + self.size.Y / 2)
     self.textBoxText.Text = displayText
     self.textBoxText.Color = textColor
-    self.textBoxText.Font = self.font
-    self.textBoxText.Size = self.fontSize
+    self.textBoxText.Font = 2
+    self.textBoxText.Size = 14
     self.textBoxText.Visible = self.visible
-    self.textBoxText.ZIndex = self.zIndex + 2
+    self.textBoxText.ZIndex = 3
     self.textBoxText.Center = false
     self.textBoxText.Outline = false
-    
-    -- Update cursor
-    if self.focused and self.cursorVisible then
-        local textWidth = #displayText * self.fontSize * 0.6 -- Approximate text width
-        self.cursor.From = Vector2.new(self.position.X + 5 + textWidth, self.position.Y + 5)
-        self.cursor.To = Vector2.new(self.position.X + 5 + textWidth, self.position.Y + self.size.Y - 5)
-        self.cursor.Color = Color3.fromRGB(255, 255, 255)
-        self.cursor.Thickness = 1
-        self.cursor.Visible = self.visible
-        self.cursor.ZIndex = self.zIndex + 3
-    else
-        self.cursor.Visible = false
-    end
-end
-
-function TextBox:setupTextBoxEvents()
-    self.eventManager:addEvent("mouseDown", function(pos, button)
-        if button == 1 and self.visible and self:isPointInside(pos) then
-            self.focused = true
-            self:updateDrawing()
-            self.eventManager:fireEvent("focused")
-        else
-            self.focused = false
-            self:updateDrawing()
-            self.eventManager:fireEvent("unfocused")
-        end
-    end)
-    
-    self.eventManager:addEvent("keyPressed", function(key)
-        if self.focused then
-            if key == "backspace" then
-                self.text = string.sub(self.text, 1, -2)
-                self.cursorPosition = math.max(0, self.cursorPosition - 1)
-            elseif key == "return" then
-                self.eventManager:fireEvent("textSubmitted", self.text)
-            elseif #key == 1 then -- Regular character
-                if not self.maxCharacters or #self.text < self.maxCharacters then
-                    self.text = self.text .. key
-                    self.cursorPosition = self.cursorPosition + 1
-                end
-            end
-            self:updateDrawing()
-            self.eventManager:fireEvent("textChanged", self.text)
-        end
-    end)
 end
 
 function TextBox:setText(text)
@@ -592,387 +357,37 @@ function TextBox:getText()
     return self.text
 end
 
-function TextBox:setPlaceholder(text)
-    self.placeholder = text or ""
+function TextBox:setPosition(x, y)
+    self.position = Vector2.new(x, y)
     self:updateDrawing()
 end
 
-function TextBox:cleanupDrawing()
+function TextBox:setBackgroundColor(color)
+    self.backgroundColor = color
+    self:updateDrawing()
+end
+
+function TextBox:setVisible(visible)
+    self.visible = visible
+    self:updateDrawing()
+end
+
+function TextBox:isPointInside(point)
+    return isPointInRect(point, self.position, self.size)
+end
+
+function TextBox:remove()
     if self.background then self.background:Remove() end
     if self.border then self.border:Remove() end
     if self.textBoxText then self.textBoxText:Remove() end
-    if self.cursor then self.cursor:Remove() end
-end
-
--- ============================================================================
--- PROGRESSBAR COMPONENT
--- ============================================================================
-
-local ProgressBar = {}
-ProgressBar.__index = ProgressBar
-setmetatable(ProgressBar, {__index = UIElement})
-
-function ProgressBar:new(x, y, width, height)
-    local self = setmetatable(UIElement.new(x, y, width, height), ProgressBar)
-    self.value = 0 -- 0 to 1
-    self.fillColor = Color3.fromRGB(0, 255, 0)
-    self.showPercentage = false
-    
-    self:initializeDrawing()
-    self:updateDrawing()
-    return self
-end
-
-function ProgressBar:initializeDrawing()
-    self.background = Drawing.new("Square")
-    self.progressFill = Drawing.new("Square")
-    self.percentageText = Drawing.new("Text")
-end
-
-function ProgressBar:updateDrawing()
-    -- Update background
-    self.background.Position = self.position
-    self.background.Size = self.size
-    self.background.Color = self.backgroundColor
-    self.background.Filled = true
-    self.background.Visible = self.visible
-    self.background.ZIndex = self.zIndex
-    
-    -- Update progress fill
-    local fillWidth = self.size.X * self.value
-    self.progressFill.Position = self.position
-    self.progressFill.Size = Vector2.new(fillWidth, self.size.Y)
-    self.progressFill.Color = self.fillColor
-    self.progressFill.Filled = true
-    self.progressFill.Visible = self.visible
-    self.progressFill.ZIndex = self.zIndex + 1
-    
-    -- Update percentage text
-    if self.showPercentage then
-        self.percentageText.Position = Vector2.new(
-            self.position.X + self.size.X / 2,
-            self.position.Y + self.size.Y / 2
-        )
-        self.percentageText.Text = math.floor(self.value * 100) .. "%"
-        self.percentageText.Color = Color3.fromRGB(255, 255, 255)
-        self.percentageText.Font = 2
-        self.percentageText.Size = 12
-        self.percentageText.Visible = self.visible
-        self.percentageText.ZIndex = self.zIndex + 2
-        self.percentageText.Center = true
-        self.percentageText.Outline = false
-    else
-        self.percentageText.Visible = false
-    end
-end
-
-function ProgressBar:setValue(value)
-    self.value = clamp(value, 0, 1)
-    self:updateDrawing()
-    self.eventManager:fireEvent("valueChanged", self.value)
-end
-
-function ProgressBar:getValue()
-    return self.value
-end
-
-function ProgressBar:setFillColor(color)
-    self.fillColor = color
-    self:updateDrawing()
-end
-
-function ProgressBar:setShowPercentage(show)
-    self.showPercentage = show
-    self:updateDrawing()
-end
-
-function ProgressBar:cleanupDrawing()
-    if self.background then self.background:Remove() end
-    if self.progressFill then self.progressFill:Remove() end
-    if self.percentageText then self.percentageText:Remove() end
-end
-
--- ============================================================================
--- CHECKBOX COMPONENT
--- ============================================================================
-
-local CheckBox = {}
-CheckBox.__index = CheckBox
-setmetatable(CheckBox, {__index = UIElement})
-
-function CheckBox:new(x, y, size, text)
-    size = size or 20
-    local self = setmetatable(UIElement.new(x, y, size + #text * 8 + 10, size), CheckBox)
-    self.checked = false
-    self.text = text or ""
-    self.textColor = Color3.fromRGB(255, 255, 255)
-    self.checkColor = Color3.fromRGB(255, 255, 255)
-    self.boxColor = Color3.fromRGB(100, 100, 100)
-    self.checkedColor = Color3.fromRGB(0, 200, 0)
-    
-    self:initializeDrawing()
-    self:updateDrawing()
-    self:setupCheckBoxEvents()
-    return self
-end
-
-function CheckBox:initializeDrawing()
-    self.checkBox = Drawing.new("Square")
-    self.checkMark = Drawing.new("Text")
-    self.labelText = Drawing.new("Text")
-end
-
-function CheckBox:updateDrawing()
-    -- Update check box
-    self.checkBox.Position = self.position
-    self.checkBox.Size = Vector2.new(self.size.Y, self.size.Y)
-    self.checkBox.Color = self.checked and self.checkedColor or self.boxColor
-    self.checkBox.Filled = true
-    self.checkBox.Visible = self.visible
-    self.checkBox.ZIndex = self.zIndex + 1
-    
-    -- Update check mark
-    if self.checked then
-        self.checkMark.Position = Vector2.new(self.position.X + self.size.Y / 2, self.position.Y + self.size.Y / 2)
-        self.checkMark.Text = "✓"
-        self.checkMark.Color = self.checkColor
-        self.checkMark.Font = 2
-        self.checkMark.Size = self.size.Y - 4
-        self.checkMark.Visible = self.visible
-        self.checkMark.ZIndex = self.zIndex + 2
-        self.checkMark.Center = true
-        self.checkMark.Outline = false
-    else
-        self.checkMark.Visible = false
-    end
-    
-    -- Update label text
-    self.labelText.Position = Vector2.new(self.position.X + self.size.Y + 5, self.position.Y + self.size.Y / 2)
-    self.labelText.Text = self.text
-    self.labelText.Color = self.textColor
-    self.labelText.Font = 2
-    self.labelText.Size = 14
-    self.labelText.Visible = self.visible
-    self.labelText.ZIndex = self.zIndex + 2
-    self.labelText.Center = false
-    self.labelText.Outline = false
-end
-
-function CheckBox:setupCheckBoxEvents()
-    self.eventManager:addEvent("mouseDown", function(pos, button)
-        if button == 1 and self.visible and self:isPointInside(pos) then
-            self.checked = not self.checked
-            self:updateDrawing()
-            self.eventManager:fireEvent("checkedChanged", self.checked)
-            self.eventManager:fireEvent(self.checked and "checked" or "unchecked")
-        end
-    end)
-end
-
-function CheckBox:setChecked(checked)
-    self.checked = checked
-    self:updateDrawing()
-end
-
-function CheckBox:isChecked()
-    return self.checked
-end
-
-function CheckBox:setText(text)
-    self.text = text or ""
-    self.size = Vector2.new(self.size.Y + #self.text * 8 + 10, self.size.Y)
-    self:updateDrawing()
-end
-
-function CheckBox:cleanupDrawing()
-    if self.checkBox then self.checkBox:Remove() end
-    if self.checkMark then self.checkMark:Remove() end
-    if self.labelText then self.labelText:Remove() end
-end
-
--- ============================================================================
--- SLIDER COMPONENT
--- ============================================================================
-
-local Slider = {}
-Slider.__index = Slider
-setmetatable(Slider, {__index = UIElement})
-
-function Slider:new(x, y, width, height, minValue, maxValue)
-    height = height or 20
-    local self = setmetatable(UIElement.new(x, y, width, height), Slider)
-    self.minValue = minValue or 0
-    self.maxValue = maxValue or 100
-    self.value = self.minValue
-    self.trackColor = Color3.fromRGB(80, 80, 80)
-    self.handleColor = Color3.fromRGB(200, 200, 200)
-    self.handleSize = 15
-    self.dragging = false
-    
-    self:initializeDrawing()
-    self:updateDrawing()
-    self:setupSliderEvents()
-    return self
-end
-
-function Slider:initializeDrawing()
-    self.track = Drawing.new("Square")
-    self.handle = Drawing.new("Circle")
-    self.valueText = Drawing.new("Text")
-end
-
-function Slider:updateDrawing()
-    local valueRange = self.maxValue - self.minValue
-    local valuePercent = valueRange > 0 and (self.value - self.minValue) / valueRange or 0
-    local handleX = self.position.X + (self.size.X - self.handleSize) * valuePercent
-    
-    -- Update track
-    self.track.Position = Vector2.new(self.position.X, self.position.Y + self.size.Y / 2 - 2)
-    self.track.Size = Vector2.new(self.size.X, 4)
-    self.track.Color = self.trackColor
-    self.track.Filled = true
-    self.track.Visible = self.visible
-    self.track.ZIndex = self.zIndex + 1
-    
-    -- Update handle
-    self.handle.Position = Vector2.new(handleX + self.handleSize / 2, self.position.Y + self.size.Y / 2)
-    self.handle.Radius = self.handleSize / 2
-    self.handle.Color = self.handleColor
-    self.handle.Filled = true
-    self.handle.Visible = self.visible
-    self.handle.ZIndex = self.zIndex + 2
-    self.handle.NumSides = 20
-    
-    -- Update value text
-    self.valueText.Position = Vector2.new(self.position.X + self.size.X + 10, self.position.Y + self.size.Y / 2)
-    self.valueText.Text = tostring(math.floor(self.value))
-    self.valueText.Color = Color3.fromRGB(255, 255, 255)
-    self.valueText.Font = 2
-    self.valueText.Size = 12
-    self.valueText.Visible = self.visible
-    self.valueText.ZIndex = self.zIndex + 2
-    self.valueText.Center = false
-    self.valueText.Outline = false
-end
-
-function Slider:setupSliderEvents()
-    self.eventManager:addEvent("mouseDown", function(pos, button)
-        if button == 1 and self.visible and self:isPointInside(pos) then
-            self.dragging = true
-            self:updateValueFromPosition(pos)
-        end
-    end)
-    
-    self.eventManager:addEvent("mouseUp", function(pos, button)
-        if button == 1 then
-            self.dragging = false
-        end
-    end)
-    
-    self.eventManager:addEvent("mouseMove", function(pos)
-        if self.dragging then
-            self:updateValueFromPosition(pos)
-        end
-    end)
-end
-
-function Slider:updateValueFromPosition(pos)
-    local relativeX = pos.X - self.position.X
-    local percent = clamp(relativeX / self.size.X, 0, 1)
-    local valueRange = self.maxValue - self.minValue
-    self.value = self.minValue + valueRange * percent
-    self:updateDrawing()
-    self.eventManager:fireEvent("valueChanged", self.value)
-end
-
-function Slider:setValue(value)
-    self.value = clamp(value, self.minValue, self.maxValue)
-    self:updateDrawing()
-end
-
-function Slider:getValue()
-    return self.value
-end
-
-function Slider:setMinValue(minValue)
-    self.minValue = minValue
-    self.value = clamp(self.value, self.minValue, self.maxValue)
-    self:updateDrawing()
-end
-
-function Slider:setMaxValue(maxValue)
-    self.maxValue = maxValue
-    self.value = clamp(self.value, self.minValue, self.maxValue)
-    self:updateDrawing()
-end
-
-function Slider:cleanupDrawing()
-    if self.track then self.track:Remove() end
-    if self.handle then self.handle:Remove() end
-    if self.valueText then self.valueText:Remove() end
-end
-
--- ============================================================================
--- LIBRARY EXPORTS
--- ============================================================================
-
--- Export components
-MatchaUILib.UIElement = UIElement
-MatchaUILib.EventManager = EventManager
-MatchaUILib.Window = Window
-MatchaUILib.Button = Button
-MatchaUILib.Label = Label
-MatchaUILib.TextBox = TextBox
-MatchaUILib.ProgressBar = ProgressBar
-MatchaUILib.CheckBox = CheckBox
-MatchaUILib.Slider = Slider
-
--- Global event manager
-MatchaUILib.globalEventManager = EventManager:new()
-
--- Factory functions
-function MatchaUILib.createWindow(x, y, width, height, title)
-    local window = Window:new(x, y, width, height, title)
-    return window
-end
-
-function MatchaUILib.createButton(x, y, width, height, text)
-    local button = Button:new(x, y, width, height, text)
-    return button
-end
-
-function MatchaUILib.createLabel(x, y, text)
-    local label = Label:new(x, y, text)
-    return label
-end
-
-function MatchaUILib.createTextBox(x, y, width, height, placeholder)
-    local textBox = TextBox:new(x, y, width, height, placeholder)
-    return textBox
-end
-
-function MatchaUILib.createProgressBar(x, y, width, height)
-    local progressBar = ProgressBar:new(x, y, width, height)
-    return progressBar
-end
-
-function MatchaUILib.createCheckBox(x, y, size, text)
-    local checkBox = CheckBox:new(x, y, size, text)
-    return checkBox
-end
-
-function MatchaUILib.createSlider(x, y, width, height, minValue, maxValue)
-    local slider = Slider:new(x, y, width, height, minValue, maxValue)
-    return slider
 end
 
 -- Initialize function
-function MatchaUILib.initialize()
-    print("Matcha UILibrary v2.0 initialized")
-    print("Compatible with Matcha LuaVM Drawing API")
-    print("Components: Window, Button, Label, TextBox, ProgressBar, CheckBox, Slider")
+function UILib.initialize()
+    print("Matcha UILib initialized - Simplified Version")
+    print("Components: Window, Button, Label, TextBox")
     print("GitHub: https://github.com/Reversitory/Junk/blob/main/VitaUILib")
 end
 
--- Return the library
-return MatchaUILib
+-- Return the library (simple, no complex inheritance)
+return UILib
